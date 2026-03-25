@@ -47,20 +47,17 @@ namespace VA143 //  Please replace namespace with prefix of your module..
              --------------------------------------------------------*/
 
 
-            //script.Include("~/Areas/VA143/Scripts/VA143reactjs.min{version}.js",
-            //                "~/Areas/VA143/Scripts/model/calloutsJobWorkInout.js",
-            //                "~/Areas/VA143/Scripts/model/calloutsJobWorkRequisition.js",
-            //                "~/Areas/VA143/Scripts/model/calloutsJobWorkOrder.js"
-            ////               "~/Areas/VA143/Scripts/example2.js"
+            //script.Include("~/Areas/VA143/Scripts/VA143reactjs.min{version}.js"
             //              );
-            script.Include("~/Areas/VA143/Scripts/model/calloutsJobWorkInout.js",
-                            "~/Areas/VA143/Scripts/model/calloutsJobWorkRequisition.js",
-                            "~/Areas/VA143/Scripts/model/calloutsJobWorkOrder.js"
-            //"~/Areas/VA143/Scripts/example2.js"
-            );
 
-            //style.Include("~/Areas/VA143/Contents/VA143.all.min.css");
-            //script.Include("~/Areas/VA143/Scripts/VA143.all.min.js");
+            //script.Include("~/Areas/VA143/Scripts/model/calloutsJobWorkInout.js",
+            //    "~/Areas/VA143/Scripts/model/calloutsJobWorkRequisition.js",
+            //    "~/Areas/VA143/Scripts/model/calloutsJobWorkOrder.js"
+            //              );
+
+
+            style.Include("~/Areas/VA143/Contents/VA143.all.min.css");
+            script.Include("~/Areas/VA143/Scripts/VA143.all.min.js");
 
             /*-------------------------------------------------------
               Please replace "VA143" with prefix of your module..

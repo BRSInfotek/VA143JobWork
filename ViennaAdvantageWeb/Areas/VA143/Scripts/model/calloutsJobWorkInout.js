@@ -36,7 +36,7 @@
  *  path : VA143.Model.VA143CalloutJobWorkInOut.setFromJobWorkOrder
  */
     VA143CalloutJobWorkInOut.prototype.setFromJobWorkOrder = function (ctx, windowNo, mTab, mField, value, oldValue) {
-        if (this.isCalloutActive() || value == null) {
+        if (this.isCalloutActive() || value == null || value.toString() == "") {
             mTab.setValue("C_BPartner_ID", null);
             mTab.setValue("C_BPartner_Location_ID", null);
             mTab.setValue("AD_User_ID", null);
@@ -49,35 +49,41 @@
             return "";
         } 
         this.setCalloutActive(true);
-        if (mTab.getValue("VA143_JobWorkOrder_ID") != null) {
-            var result = VIS.dataContext.getJSONRecord("VA143JobWorkInOut/GetFromJobWorkOrder", value.toString());
-            if (result != null) {
-                mTab.setValue("C_BPartner_ID", result["C_BPartner_ID"]);
-                mTab.setValue("C_BPartner_Location_ID", result["C_BPartner_Location_ID"]);
-                mTab.setValue("AD_User_ID", result["AD_User_ID"]);
-                mTab.setValue("M_Warehouse_ID", result["M_Warehouse_ID"]);
-                mTab.setValue("VA143_PriorityRule", result["VA143_PriorityRule"]);
-                mTab.setValue("C_Currency_ID", result["C_Currency_ID"]);
-                mTab.setValue("C_ConversionType_ID", result["C_ConversionType_ID"]);
-                mTab.setValue("MovementDate", result["DateOrdered"]);
-                mTab.setValue("DateAcct", result["CurrentDate"]);
-            }
-            else {
-                mTab.setValue("C_BPartner_ID", null);
-                mTab.setValue("C_BPartner_Location_ID", null);
-                mTab.setValue("AD_User_ID", null);
-                mTab.setValue("M_Warehouse_ID", null);
-                mTab.setValue("VA143_PriorityRule", null);
-                mTab.setValue("C_Currency_ID", null);
-                mTab.setValue("C_ConversionType_ID", null);
-                mTab.setValue("MovementDate", null);
-                mTab.setValue("DateAcct", null);
+        try {
+            if (mTab.getValue("VA143_JobWorkOrder_ID") != null) {
+                var result = VIS.dataContext.getJSONRecord("VA143JobWorkInOut/GetFromJobWorkOrder", value.toString());
+                if (result != null) {
+                    mTab.setValue("C_BPartner_ID", result["C_BPartner_ID"]);
+                    mTab.setValue("C_BPartner_Location_ID", result["C_BPartner_Location_ID"]);
+                    mTab.setValue("AD_User_ID", result["AD_User_ID"]);
+                    mTab.setValue("M_Warehouse_ID", result["M_Warehouse_ID"]);
+                    mTab.setValue("VA143_PriorityRule", result["VA143_PriorityRule"]);
+                    mTab.setValue("C_Currency_ID", result["C_Currency_ID"]);
+                    mTab.setValue("C_ConversionType_ID", result["C_ConversionType_ID"]);
+                    mTab.setValue("MovementDate", result["DateOrdered"]);
+                    mTab.setValue("DateAcct", result["CurrentDate"]);
+                }
+                else {
+                    mTab.setValue("C_BPartner_ID", null);
+                    mTab.setValue("C_BPartner_Location_ID", null);
+                    mTab.setValue("AD_User_ID", null);
+                    mTab.setValue("M_Warehouse_ID", null);
+                    mTab.setValue("VA143_PriorityRule", null);
+                    mTab.setValue("C_Currency_ID", null);
+                    mTab.setValue("C_ConversionType_ID", null);
+                    mTab.setValue("MovementDate", null);
+                    mTab.setValue("DateAcct", null);
+                }
             }
         }
-
+        catch (err) {
             this.setCalloutActive(false);
-            ctx = windowNo = mTab = mField = value = oldValue = null;
-            return "";
+            this.log.severe(err.toString());
+        }
+
+        this.setCalloutActive(false);
+        ctx = windowNo = mTab = mField = value = oldValue = null;
+        return "";
     };
 
     /**
@@ -85,7 +91,7 @@
 *  path : VA143.Model.VA143CalloutJobWorkInOut.setFromJobWorkOrderLine
 */
     VA143CalloutJobWorkInOut.prototype.setFromJobWorkOrderLine = function (ctx, windowNo, mTab, mField, value, oldValue) {
-        if (this.isCalloutActive() || value == null) {
+        if (this.isCalloutActive() || value == null || value.toString() == "") {
             mTab.setValue("M_Product_ID", null);
             mTab.setValue("C_Charge_ID", null);
             mTab.setValue("Price", null);
@@ -96,28 +102,33 @@
             return "";
         }
         this.setCalloutActive(true);
-        if (mTab.getValue("VA143_JobWorkOrderLine_ID") != null) {
-            var result = VIS.dataContext.getJSONRecord("VA143JobWorkInOut/GetFromJobWorkOrderLine", value.toString());
-            if (result != null) {
-                mTab.setValue("M_Product_ID", result["M_Product_ID"]);
-                mTab.setValue("C_Charge_ID", result["C_Charge_ID"]);
-                mTab.setValue("Price", result["Price"]);
-                mTab.setValue("M_AttributeSetInstance_ID", result["M_AttributeSetInstance_ID"]);
-                mTab.setValue("C_UOM_ID", result["C_UOM_ID"]);
-                mTab.setValue("QtyEntered", result["QtyEntered"]); 
-                mTab.setValue("MovementQty", result["MovementQty"]);
-            }
-            else {
-                mTab.setValue("M_Product_ID", null);
-                mTab.setValue("C_Charge_ID", null);
-                mTab.setValue("Price", null);
-                mTab.setValue("M_AttributeSetInstance_ID", null);
-                mTab.setValue("C_UOM_ID", null);
-                mTab.setValue("QtyEntered", null);
-                mTab.setValue("MovementQty", null);
+        try {
+            if (mTab.getValue("VA143_JobWorkOrderLine_ID") != null) {
+                var result = VIS.dataContext.getJSONRecord("VA143JobWorkInOut/GetFromJobWorkOrderLine", value.toString());
+                if (result != null) {
+                    mTab.setValue("M_Product_ID", result["M_Product_ID"]);
+                    mTab.setValue("C_Charge_ID", result["C_Charge_ID"]);
+                    mTab.setValue("Price", result["Price"]);
+                    mTab.setValue("M_AttributeSetInstance_ID", result["M_AttributeSetInstance_ID"]);
+                    mTab.setValue("C_UOM_ID", result["C_UOM_ID"]);
+                    mTab.setValue("QtyEntered", result["QtyEntered"]);
+                    mTab.setValue("MovementQty", result["MovementQty"]);
+                }
+                else {
+                    mTab.setValue("M_Product_ID", null);
+                    mTab.setValue("C_Charge_ID", null);
+                    mTab.setValue("Price", null);
+                    mTab.setValue("M_AttributeSetInstance_ID", null);
+                    mTab.setValue("C_UOM_ID", null);
+                    mTab.setValue("QtyEntered", null);
+                    mTab.setValue("MovementQty", null);
+                }
             }
         }
-
+        catch (err) {
+            this.setCalloutActive(false);
+            this.log.severe(err.toString());
+        }
         this.setCalloutActive(false);
         ctx = windowNo = mTab = mField = value = oldValue = null;
         return "";
@@ -128,7 +139,7 @@
 *  path : VA143.Model.VA143CalloutJobWorkInOut.setFromComponentLine
 */
     VA143CalloutJobWorkInOut.prototype.setFromComponentLine = function (ctx, windowNo, mTab, mField, value, oldValue) {
-        if (this.isCalloutActive() || value == null) {
+        if (this.isCalloutActive() || value == null || value.toString() == "") {
             mTab.setValue("M_Product_ID", null);
             mTab.setValue("Line", null);
             mTab.setValue("C_Charge_ID", null);
@@ -139,28 +150,33 @@
             return "";
         }
         this.setCalloutActive(true);
-        if (mTab.getValue("VA143_JobWorkOrderLine_ID") != null) {
-            var result = VIS.dataContext.getJSONRecord("VA143JobWorkInOut/GetFromComponentLine", value.toString());
-            if (result != null) {
-                mTab.setValue("M_Product_ID", result["M_Product_ID"]);
-                mTab.setValue("Line", result["Line"]);
-                mTab.setValue("C_Charge_ID", result["C_Charge_ID"]);
-                mTab.setValue("M_AttributeSetInstance_ID", result["M_AttributeSetInstance_ID"]);
-                mTab.setValue("C_UOM_ID", result["C_UOM_ID"]);
-                mTab.setValue("QtyEntered", result["QtyEntered"]);
-                mTab.setValue("MovementQty", result["MovementQty"]);
-            }
-            else {
-                mTab.setValue("M_Product_ID", null);
-                mTab.setValue("Line", null);
-                mTab.setValue("C_Charge_ID", null);
-                mTab.setValue("M_AttributeSetInstance_ID", null);
-                mTab.setValue("C_UOM_ID", null);
-                mTab.setValue("QtyEntered", null);
-                mTab.setValue("MovementQty", null);
+        try {
+            if (mTab.getValue("VA143_JobWorkOrderLine_ID") != null) {
+                var result = VIS.dataContext.getJSONRecord("VA143JobWorkInOut/GetFromComponentLine", value.toString());
+                if (result != null) {
+                    mTab.setValue("M_Product_ID", result["M_Product_ID"]);
+                    mTab.setValue("Line", result["Line"]);
+                    mTab.setValue("C_Charge_ID", result["C_Charge_ID"]);
+                    mTab.setValue("M_AttributeSetInstance_ID", result["M_AttributeSetInstance_ID"]);
+                    mTab.setValue("C_UOM_ID", result["C_UOM_ID"]);
+                    mTab.setValue("QtyEntered", result["QtyEntered"]);
+                    mTab.setValue("MovementQty", result["MovementQty"]);
+                }
+                else {
+                    mTab.setValue("M_Product_ID", null);
+                    mTab.setValue("Line", null);
+                    mTab.setValue("C_Charge_ID", null);
+                    mTab.setValue("M_AttributeSetInstance_ID", null);
+                    mTab.setValue("C_UOM_ID", null);
+                    mTab.setValue("QtyEntered", null);
+                    mTab.setValue("MovementQty", null);
+                }
             }
         }
-
+        catch (err) {
+            this.setCalloutActive(false);
+            this.log.severe(err.toString());
+        }
         this.setCalloutActive(false);
         ctx = windowNo = mTab = mField = value = oldValue = null;
         return "";
@@ -171,24 +187,29 @@
 *  path : VA143.Model.VA143CalloutJobWorkInOut.bpartner
 */
     VA143CalloutJobWorkInOut.prototype.bpartner = function (ctx, windowNo, mTab, mField, value, oldValue) {
-        if (this.isCalloutActive() || value == null) {
+        if (this.isCalloutActive() || value == null || value.toString() == "") {
             mTab.setValue("C_BPartner_Location_ID", null);
             mTab.setValue("AD_User_ID", null);
             return "";
         }
         this.setCalloutActive(true);
-        if (mTab.getValue("C_BPartner_ID") != null) {
-            var result = VIS.dataContext.getJSONRecord("VA143JobWorkInOut/GetFromBPartner", value.toString());
-            if (result != null) {
-                mTab.setValue("C_BPartner_Location_ID", result["C_BPartner_Location_ID"]);
-                mTab.setValue("AD_User_ID", result["AD_User_ID"]);
-            }
-            else {
-                mTab.setValue("C_BPartner_Location_ID", null);
-                mTab.setValue("AD_User_ID", null);
+        try {
+            if (mTab.getValue("C_BPartner_ID") != null) {
+                var result = VIS.dataContext.getJSONRecord("VA143JobWorkInOut/GetFromBPartner", value.toString());
+                if (result != null) {
+                    mTab.setValue("C_BPartner_Location_ID", result["C_BPartner_Location_ID"]);
+                    mTab.setValue("AD_User_ID", result["AD_User_ID"]);
+                }
+                else {
+                    mTab.setValue("C_BPartner_Location_ID", null);
+                    mTab.setValue("AD_User_ID", null);
+                }
             }
         }
-
+        catch (err) {
+            this.setCalloutActive(false);
+            this.log.severe(err.toString());
+        }
         this.setCalloutActive(false);
         ctx = windowNo = mTab = mField = value = oldValue = null;
         return "";

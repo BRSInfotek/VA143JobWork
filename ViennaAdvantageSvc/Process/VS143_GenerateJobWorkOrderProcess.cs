@@ -13,18 +13,65 @@ using System;
 
 namespace VA143.Process
 {
+    /// <summary>
+    /// Process Class:
+    /// This process generates Job Work Orders from a completed Job Work Requisition.
+    ///
+    /// Main Flow:
+    /// 1. Validate selected requisition
+    /// 2. Ensure requisition is completed
+    /// 3. Prevent duplicate Job Work Order creation
+    /// 4. Fetch requisition header details
+    /// 5. Fetch requisition lines
+    /// 6. Create Job Work Orders grouped by Business Partner + Location
+    /// 7. Create corresponding Job Work Order Lines
+    /// </summary>
     public class VS143_GenerateJobWorkOrderProcess : SvrProcess
     {
+        /// <summary>
+        /// Stores selected requisition record ID from process context.
+        /// </summary>
         private int requisitionID = 0;
 
+        /// <summary>
+        /// Stores generated Job Work Order document numbers
+        /// for final success message.
+        /// </summary>
         private List<string> jobWorkOrderNo = new List<string>();
+
+        /// <summary>
+        /// Maintains mapping of Business Partner + Location
+        /// to already created Job Work Order ID.
+        ///
+        /// This prevents duplicate Job Work Order creation
+        /// for same BP + Location combination.
+        /// </summary>
         private Dictionary<string, int> jobOrderMap = new Dictionary<string, int>();
 
+        /// <summary>
+        /// Prepare method is called before DoIt().
+        ///
+        /// Purpose:
+        /// - Reads selected requisition ID from process context.
+        /// </summary>
         protected override void Prepare()
         {
             requisitionID = GetRecord_ID();
         }
 
+        /// <summary>
+        /// Main process execution method.
+        ///
+        /// Steps:
+        /// 1. Validate selected requisition
+        /// 2. Ensure requisition is completed
+        /// 3. Check if Job Work Order already exists
+        /// 4. Fetch requisition header values
+        /// 5. Fetch default tax
+        /// 6. Fetch requisition lines
+        /// 7. Create Job Work Orders grouped by BP + Location
+        /// 8. Create corresponding Job Work Order lines
+        /// </summary>
         protected override string DoIt()
         {
             if (requisitionID <= 0)
@@ -32,18 +79,24 @@ namespace VA143.Process
                 return "Invalid Requisition ID";
             }
 
+            // Load selected Job Work Requisition
             MVA143JobWorkRequisition outsourcingRequisition = new MVA143JobWorkRequisition(GetCtx(), requisitionID, Get_TrxName());
+
+            // Validate requisition must be completed
             if (!"CO".Equals(outsourcingRequisition.GetDocStatus()))
             {
                 return "Document must be in Complete status to generate Job Work Order.";
             }
 
+            // Prevent duplicate Job Work Order generation
             if (IsJobOrderAlreadyCreated(requisitionID))
             {
                 return "Error: Job Work Order is already created for this Requisition.";
             }
 
-            // Fetch requisition header
+            // ==========================================================
+            // Fetch Requisition Header
+            // ==========================================================
             DataSet dsReq = DB.ExecuteDataset(DBQuery.GetRequisitionHeader(requisitionID), null, Get_TrxName());
 
             int adUserId = 0;
@@ -54,6 +107,7 @@ namespace VA143.Process
             DateTime? dateRequired = null;
             int M_PriceList_ID = 0;
 
+            // Read requisition header values if available
             if (dsReq != null && dsReq.Tables[0].Rows.Count > 0)
             {
                 DataRow dr = dsReq.Tables[0].Rows[0];
@@ -66,7 +120,9 @@ namespace VA143.Process
                 M_PriceList_ID = Util.GetValueOfInt(dr["M_PriceList_ID"]);
             }
 
-
+            // ==========================================================
+            // Fetch Default Tax
+            // ==========================================================
             int C_Tax_ID = Util.GetValueOfInt(DB.ExecuteScalar(
             @"SELECT C_Tax_ID 
               FROM C_Tax 
@@ -74,9 +130,9 @@ namespace VA143.Process
                 AND IsActive='Y' 
                 AND AD_Client_ID=" + GetAD_Client_ID(),
             null, Get_TrxName()));
+
+            // Create tax object if default tax exists
             MTax tax = C_Tax_ID > 0 ? new MTax(GetCtx(), C_Tax_ID, Get_TrxName()) : null;
-
-
 
             //// Default Tax
             //MTax tax = new Query(GetCtx(), MTax.Table_Name, "IsDefault=?", null)
@@ -85,39 +141,56 @@ namespace VA143.Process
             //    .SetParameters("Y")
             //    .FirstOnly();
 
-            
-
-            // Fetch requisition lines
+            // ==========================================================
+            // Fetch Requisition Lines
+            // ==========================================================
             DataSet dsLines = DB.ExecuteDataset(DBQuery.GetRequisitionLines(requisitionID), null, Get_TrxName());
 
+            // Loop through each requisition line
             foreach (DataRow rs in dsLines.Tables[0].Rows)
             {
                 int bpartnerID = Util.GetValueOfInt(rs["C_BPartner_ID"]);
                 int locationID = Util.GetValueOfInt(rs["C_BPartner_Location_ID"]);
+
+                // Create unique grouping key for BP + Location
                 string key = bpartnerID + "_" + locationID;
                 int jobOrderID;
 
+                // If Job Work Order already created for this BP/location, reuse it
                 if (jobOrderMap.ContainsKey(key))
                 {
                     jobOrderID = jobOrderMap[key];
                 }
                 else
                 {
+                    // Create new Job Work Order for this BP/location
                     jobOrderID = CreateJobWorkOrder(rs, adUserId, warehouseId, priorityRule, dateDoc, jobOrderType, dateRequired, M_PriceList_ID);
                     jobOrderMap.Add(key, jobOrderID);
                 }
 
+                // Create Job Work Order Line for current requisition line
                 CreateJobWorkOrderLine(jobOrderID, rs, jobOrderType, tax.GetC_Tax_ID());
             }
 
             return "Job Work Orders " + string.Join(",", jobWorkOrderNo) + " Created Successfully!";
         }
 
+        /// <summary>
+        /// Creates Job Work Order Header.
+        ///
+        /// This method:
+        /// - Creates new Job Work Order
+        /// - Sets BP, location, dates, warehouse, price list, etc.
+        /// - Assigns currency and conversion type
+        /// - Saves record and returns created Job Work Order ID
+        /// </summary>
         private int CreateJobWorkOrder(DataRow rs, int adUserId, int warehouseId, string priorityRule,
             DateTime? dateDoc, string jobOrderType, DateTime? dateRequired, int M_PriceList_ID)
         {
+            // Create new Job Work Order header
             MVA143JobWorkOrder jobOrder = new MVA143JobWorkOrder(GetCtx(), 0, Get_TrxName());
 
+            // Set header details
             jobOrder.SetC_DocType_ID(GetJobWorkOrderDocType());
             jobOrder.SetC_BPartner_ID(Util.GetValueOfInt(rs["C_BPartner_ID"]));
             jobOrder.SetC_BPartner_Location_ID(Util.GetValueOfInt(rs["C_BPartner_Location_ID"]));
@@ -129,6 +202,7 @@ namespace VA143.Process
             jobOrder.SetM_Warehouse_ID(warehouseId);
             jobOrder.Set_ValueNoCheck("VA143_PriorityRule", priorityRule);
 
+            // Assign current date if values are null
             if (dateDoc == null)
                 dateDoc = DateTime.Now;
             if (dateRequired == null)
@@ -138,26 +212,42 @@ namespace VA143.Process
             jobOrder.SetVA143_RequiredDate(dateRequired.Value);
             //jobOrder.SetDateRequired(dateRequired.Value);
 
+            // Set initial document workflow values
             jobOrder.SetDocStatus("DR");
             jobOrder.SetDocAction("CO");
 
+            // Set default conversion type
             int C_ConversionType_ID = Util.GetValueOfInt(DB.ExecuteScalar(DBQuery.GetDefaultConversionType()));
             jobOrder.Set_ValueNoCheck("C_ConversionType_ID", C_ConversionType_ID);
 
+            // Set currency from price list or fallback to context currency
             int currencyId = Util.GetValueOfInt(DB.ExecuteScalar(DBQuery.GetCurrencyFromPriceList(M_PriceList_ID)));
             if (currencyId != 0)
                 jobOrder.Set_ValueNoCheck("C_Currency_ID", currencyId);
             else
-                jobOrder.Set_ValueNoCheck("C_Currency_ID", GetCtx().GetContextAsInt("#C_Currency_ID"));// Env.GetContextAsInt(GetCtx(), "#C_Currency_ID"));
-            jobOrder.Save();
-            //jobOrder.SaveEx();
+                jobOrder.Set_ValueNoCheck("C_Currency_ID", GetCtx().GetContextAsInt("#C_Currency_ID"));
 
+            // Save Job Work Order header
+            jobOrder.Save();
+
+            // Store document number for final process message
             jobWorkOrderNo.Add(jobOrder.GetDocumentNo());
+
             return jobOrder.Get_ID();
         }
 
+        /// <summary>
+        /// Creates Job Work Order Line from Requisition Line.
+        ///
+        /// This method:
+        /// - Sets product / charge / quantity / UOM / description
+        /// - Calculates converted quantity
+        /// - Calculates tax and total line amount
+        /// - Saves Job Work Order Line
+        /// </summary>
         private void CreateJobWorkOrderLine(int jobOrderID, DataRow rs, string jobOrderType, int C_Tax_ID)
         {
+            // Create new Job Work Order Line
             MVA143JobWorkOrderLine jobOrderLine = new MVA143JobWorkOrderLine(GetCtx(), 0, Get_TrxName());
 
             int M_Product_ID = Util.GetValueOfInt(rs["M_Product_ID"]);
@@ -167,6 +257,7 @@ namespace VA143.Process
             decimal Price = Util.GetValueOfDecimal(rs["Price"]);
             decimal LineNetAmt = Util.GetValueOfDecimal(rs["LineNetAmt"]);
 
+            // Set line details
             jobOrderLine.SetVA143_JobWorkOrder_ID(jobOrderID);
             jobOrderLine.SetLine(Util.GetValueOfInt(rs["Line"]));
 
@@ -177,44 +268,64 @@ namespace VA143.Process
             decimal qty = Util.GetValueOfDecimal(rs["Qty"]);
             decimal priceEnt = Util.GetValueOfDecimal(rs["PriceEntered"]);
 
+            // Prevent zero/null issues
             if (qty == 0) qty = Env.ZERO;
             if (priceEnt == 0) priceEnt = Env.ZERO;
 
+            // Convert quantity if conversion exists
             decimal convertedQty = Util.GetValueOfDecimal(DB.ExecuteScalar(DBQuery.ConvertQty(M_Product_ID, C_UOM_ID, qty)));
             if (convertedQty == 0) convertedQty = qty;
 
+            // Set quantity fields
             jobOrderLine.SetQtyEntered(qty);
             jobOrderLine.SetVA143_QtyConverted(convertedQty);
 
+            // Set price fields
             jobOrderLine.SetPriceEntered(priceEnt);
             jobOrderLine.SetPrice(Price);
 
+            // Calculate Line Net Amount if not already provided
             if (LineNetAmt == 0)
                 LineNetAmt = Math.Round(priceEnt * qty, 2, MidpointRounding.AwayFromZero);
 
             jobOrderLine.SetLineNetAmt(LineNetAmt);
 
+            // Determine tax from charge, otherwise fallback to default tax
             int taxID = Util.GetValueOfInt(DB.ExecuteScalar(DBQuery.GetTaxBasedOnCharge(chargeID)));
             if (taxID <= 0)
                 taxID = C_Tax_ID;
 
             jobOrderLine.SetC_Tax_ID(taxID);
 
+            // Calculate tax amount and total amount
             decimal taxAmt = LineNetAmt * Util.GetValueOfDecimal(DB.ExecuteScalar(DBQuery.GetTaxRate(taxID))) / 100;
             jobOrderLine.SetTaxAmt(taxAmt);
             jobOrderLine.SetVA143_TotalLineNetAmt(LineNetAmt + taxAmt);
 
+            // Set charge if available
             if (chargeID > 0)
                 jobOrderLine.SetC_Charge_ID(chargeID);
 
+            // Save Job Work Order Line
             jobOrderLine.Save();
         }
 
+        /// <summary>
+        /// Returns Document Type ID for Job Work Order.
+        /// </summary>
         private int GetJobWorkOrderDocType()
         {
             return Util.GetValueOfInt(DB.ExecuteScalar(DBQuery.GetJobWorkOrderDocType(), null, Get_TrxName()));
         }
 
+        /// <summary>
+        /// Checks whether Job Work Order is already created
+        /// for the selected requisition.
+        ///
+        /// Returns:
+        /// - true  = already created
+        /// - false = not created
+        /// </summary>
         private bool IsJobOrderAlreadyCreated(int requisitionID)
         {
             int count = Util.GetValueOfInt(DB.ExecuteScalar(DBQuery.IsJobOrderAlreadyCreated(requisitionID), null, Get_TrxName()));

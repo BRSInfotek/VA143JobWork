@@ -159,85 +159,129 @@
 
     // VA143.Model.VA143CalloutJobWorkOrder.setFromJobWorkRequisition
     VA143CalloutJobWorkOrder.prototype.setFromJobWorkRequisition = function (ctx, windowNo, mTab, mField, value, oldValue) {
-        if (value == null) return "";
-
-        var RequisitionID = Util.getValueOfInt(mTab.getValue("VA143_JobWorkRequisition_ID"));
-        if (RequisitionID == 0) return "";
-
-        var data = VIS.dataContext.getJSONRecord("VA143JobWorkOrder/GetJobWorkRequisition", RequisitionID);
-
-        if (data != null) {
-           // mTab.setValue("C_BPartner_ID", data["C_BPartner_ID"]);
-           // mTab.setValue("C_BPartner_Location_ID", data["C_BPartner_Location_ID"]);
-            mTab.setValue("AD_User_ID", data["AD_User_ID"]);
-            mTab.setValue("M_Warehouse_ID", data["M_Warehouse_ID"]);
-            mTab.setValue("VA143_PriorityRule", data["PriorityRule"]);
+        //if (value == null) return "";
+        if (this.isCalloutActive() || value == null || value.toString() == "") {
+            return "";
         }
+        this.setCalloutActive(true);
+        try {
+                var RequisitionID = Util.getValueOfInt(mTab.getValue("VA143_JobWorkRequisition_ID"));
+                if (RequisitionID == 0) return "";
+
+                var data = VIS.dataContext.getJSONRecord("VA143JobWorkOrder/GetJobWorkRequisition", RequisitionID);
+
+                if (data != null) {
+                    // mTab.setValue("C_BPartner_ID", data["C_BPartner_ID"]);
+                    // mTab.setValue("C_BPartner_Location_ID", data["C_BPartner_Location_ID"]);
+                    mTab.setValue("AD_User_ID", data["AD_User_ID"]);
+                    mTab.setValue("M_Warehouse_ID", data["M_Warehouse_ID"]);
+                    mTab.setValue("VA143_PriorityRule", data["PriorityRule"]);
+                }
+            }
+        catch (err) {
+            this.setCalloutActive(false);
+            this.log.severe(err.toString());
+        }
+        this.setCalloutActive(false);
+        ctx = windowNo = mTab = mField = value = oldValue = null;
         return "";
     };
     // VA143.Model.VA143CalloutJobWorkOrder.setFromJobWorkRequisitionLine
     VA143CalloutJobWorkOrder.prototype.setFromJobWorkRequisitionLine = function (ctx, windowNo, mTab, mField, value, oldValue) {
-        if (value == null) return "";
+        //if (value == null) return "";
 
-        var lineID = Util.getValueOfInt(mTab.getValue("VA143_JobWorkRequisitionLine_ID"));
-        if (lineID == 0) return "";
+        if (this.isCalloutActive() || value == null || value.toString() == "") {
+            return "";
+        }
+        this.setCalloutActive(true);
+        try {
+            var lineID = Util.getValueOfInt(mTab.getValue("VA143_JobWorkRequisitionLine_ID"));
+            if (lineID == 0) return "";
 
-        var data = VIS.dataContext.getJSONRecord("VA143JobWorkOrder/GetJobWorkRequisitionLine", lineID);
+            var data = VIS.dataContext.getJSONRecord("VA143JobWorkOrder/GetJobWorkRequisitionLine", lineID);
 
-        if (data != null) {
-            if (data["M_Product_ID"] > 0)
-                mTab.setValue("M_Product_ID", data["M_Product_ID"]);
-            //else if (data["C_Charge_ID"] > 0) {
+            if (data != null) {
+                if (data["M_Product_ID"] > 0)
+                    mTab.setValue("M_Product_ID", data["M_Product_ID"]);
+                //else if (data["C_Charge_ID"] > 0) {
                 mTab.setValue("C_Charge_ID", data["C_Charge_ID"]);
                 mTab.setValue("PriceEntered", data["PriceEntered"]);
-           //     mTab.setValue("M_Product_ID", null);
-           // }
-            mTab.setValue("M_AttributeSetInstance_ID", data["M_AttributeSetInstance_ID"]);
-            mTab.setValue("C_UOM_ID", data["C_UOM_ID"]);
-            mTab.setValue("Qty", data["Qty"]); 
-            mTab.setValue("VA143_QtyConverted", data["VA143_QtyConverted"]);
+                //     mTab.setValue("M_Product_ID", null);
+                // }
+                mTab.setValue("M_AttributeSetInstance_ID", data["M_AttributeSetInstance_ID"]);
+                mTab.setValue("C_UOM_ID", data["C_UOM_ID"]);
+                mTab.setValue("Qty", data["Qty"]);
+                mTab.setValue("VA143_QtyConverted", data["VA143_QtyConverted"]);
+            }
         }
+        catch (err) {
+            this.setCalloutActive(false);
+            this.log.severe(err.toString());
+        }
+        this.setCalloutActive(false);
+        ctx = windowNo = mTab = mField = value = oldValue = null;
         return "";
     };
 
     VA143CalloutJobWorkOrder.prototype.setFromDocumentType = function (ctx, windowNo, mTab, mField, value, oldValue) {
-        if (value == null) return "";
+        //if (value == null) return "";
+        if (this.isCalloutActive() || value == null || value.toString() == "") {
+            return "";
+        }
+        this.setCalloutActive(true);
+        try {
+            var docTypeID = Util.getValueOfInt(mTab.getValue("C_DocType_ID"));
+            if (docTypeID == 0) return "";
 
-        var docTypeID = Util.getValueOfInt(mTab.getValue("C_DocType_ID"));
-        if (docTypeID == 0) return "";
-
-        var data = VIS.dataContext.getJSONRecord("VA143JobWorkOrder/GetDocumentType", docTypeID);
-        if (data != null)
-            mTab.setValue("IsJobWork", data["IsJobWork"]);
+            var data = VIS.dataContext.getJSONRecord("VA143JobWorkOrder/GetDocumentType", docTypeID);
+            if (data != null)
+                mTab.setValue("IsJobWork", data["IsJobWork"]);
+        }
+        catch (err) {
+            this.setCalloutActive(false);
+            this.log.severe(err.toString());
+        }
+        this.setCalloutActive(false);
+        ctx = windowNo = mTab = mField = value = oldValue = null;
         return "";
     };
 
     VA143CalloutJobWorkOrder.prototype.calculateAmounts = function (ctx, windowNo, mTab, mField, value, oldValue) {
-        if (value == null) return "";
-
-        var qty = Util.getValueOfDecimal(mTab.getValue("Qty")) || 0;
-        var convertedQty = Util.getValueOfDecimal(mTab.getValue("VA143_QtyConverted")) || 0;
-        var unitPrice = Util.getValueOfDecimal(mTab.getValue("Price")) || 0;
-
-        var price = (unitPrice / (convertedQty/qty));
-        /* mTab.setValue("Price", price);*/
-        mTab.setValue("PriceEntered", price);
-
-        /* var lineAmt = qty * price;*/
-        var lineAmt = convertedQty * price;
-        mTab.setValue("LineNetAmt", lineAmt);
-
-        var taxID = Util.getValueOfInt(mTab.getValue("C_Tax_ID"));
-        var taxAmt = 0;
-
-        if (taxID > 0) {
-            var tax = VIS.dataContext.getJSONRecord("VA143JobWorkOrder/GetTaxRate", taxID);
-            var rate = tax != null ? tax["Rate"] : 0;
-            taxAmt = (lineAmt * rate) / 100;
-            mTab.setValue("TaxAmt", taxAmt);
+        //if (value == null) return "";
+        if (this.isCalloutActive() || value == null || value.toString() == "") {
+            return "";
         }
+        this.setCalloutActive(true);
+        try {
+            var qty = Util.getValueOfDecimal(mTab.getValue("Qty")) || 0;
+            var convertedQty = Util.getValueOfDecimal(mTab.getValue("VA143_QtyConverted")) || 0;
+            var unitPrice = Util.getValueOfDecimal(mTab.getValue("Price")) || 0;
 
-        mTab.setValue("VA143_TotalLineNetAmt", lineAmt + taxAmt);
+            var price = (unitPrice / (convertedQty / qty));
+            /* mTab.setValue("Price", price);*/
+            mTab.setValue("PriceEntered", price);
+
+            /* var lineAmt = qty * price;*/
+            var lineAmt = convertedQty * price;
+            mTab.setValue("LineNetAmt", lineAmt);
+
+            var taxID = Util.getValueOfInt(mTab.getValue("C_Tax_ID"));
+            var taxAmt = 0;
+
+            if (taxID > 0) {
+                var tax = VIS.dataContext.getJSONRecord("VA143JobWorkOrder/GetTaxRate", taxID);
+                var rate = tax != null ? tax["Rate"] : 0;
+                taxAmt = (lineAmt * rate) / 100;
+                mTab.setValue("TaxAmt", taxAmt);
+            }
+            mTab.setValue("VA143_TotalLineNetAmt", lineAmt + taxAmt);
+        }
+        catch (err) {
+            this.setCalloutActive(false);
+            this.log.severe(err.toString());
+        }
+        this.setCalloutActive(false);
+        ctx = windowNo = mTab = mField = value = oldValue = null;
         return "";
     };
 
@@ -247,12 +291,22 @@
 
     VA143CalloutJobWorkOrder.prototype.updateTaxBasedOnCharge = function (ctx, windowNo, mTab, mField, value, oldValue) {
         var chargeID = Util.getValueOfInt(mTab.getValue("C_Charge_ID"));
-        if (chargeID <= 0) return "";
-
-        var data = VIS.dataContext.getJSONRecord("VA143JobWorkOrder/GetChargeTax", chargeID);
-        if (data != null)
-            mTab.setValue("C_Tax_ID", data["C_Tax_ID"]);
-
+        
+        if (this.isCalloutActive() || chargeID <= 0) {
+            return "";
+        }
+        this.setCalloutActive(true);
+        try {
+            var data = VIS.dataContext.getJSONRecord("VA143JobWorkOrder/GetChargeTax", chargeID);
+            if (data != null)
+                mTab.setValue("C_Tax_ID", data["C_Tax_ID"]);
+        }
+        catch (err) {
+            this.setCalloutActive(false);
+            this.log.severe(err.toString());
+        }
+        this.setCalloutActive(false);
+        ctx = windowNo = mTab = mField = value = oldValue = null;
         return "";
     };
 
